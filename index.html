@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EcoGhar – Har ghar, hara ghar</title>
+<meta name="description" content="Find the money leaks in your home and save on electricity, water and gas bills every month.">
+<meta name="theme-color" content="#1B5E20">
+<script>
+  /* Set light or dark before the page draws, so it never flashes the wrong colours. */
+  (function () {
+    var t = 'auto';
+    try { t = localStorage.getItem('ecoghar.theme') || 'auto'; } catch (e) {}
+    if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Fonts load in the background, so the app never waits for them (it uses the phone's own font until they arrive). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#home" aria-label="EcoGhar home">
+    <img src="icon.svg" alt="" width="38" height="38">
+    <div>
+      <div class="brand"><span class="eco">Eco</span><span class="ghar">Ghar</span></div>
+      <div class="tagline">Har ghar, hara ghar</div>
+    </div>
+  </a>
+  <span id="demoBadge" class="demo-badge" hidden>Sample data</span>
+</header>
+
+<nav class="tabs" aria-label="Main">
+  <a href="#home" data-tab="home" data-icon="home"><span class="ic"></span><span>Home</span></a>
+  <a href="#checkin" data-tab="checkin" data-icon="pencil"><span class="ic"></span><span>Check-in</span></a>
+  <a href="#money" data-tab="money" data-icon="rupee"><span class="ic"></span><span>Money</span></a>
+  <a href="#progress" data-tab="progress" data-icon="chart"><span class="ic"></span><span>Progress</span></a>
+  <a href="#badges" data-tab="badges" data-icon="award"><span class="ic"></span><span>Badges</span></a>
+  <a href="#settings" data-tab="settings" data-icon="gear"><span class="ic"></span><span>Settings</span></a>
+</nav>
+
+<main>
+  <section id="v-onboard" class="view narrow" aria-label="Get started"></section>
+  <section id="v-plan" class="view cols" aria-label="Savings plan"></section>
+  <section id="v-home" class="view cols" aria-label="Home"></section>
+  <section id="v-checkin" class="view narrow" aria-label="Monthly check-in"></section>
+  <section id="v-money" class="view cols" aria-label="Money"></section>
+  <section id="v-progress" class="view cols" aria-label="Progress"></section>
+  <section id="v-badges" class="view" aria-label="Badges"></section>
+  <section id="v-settings" class="view cols" aria-label="Settings"></section>
+</main>
+
+<script src="sync-config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
