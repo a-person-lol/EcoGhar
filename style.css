@@ -98,7 +98,15 @@ a { color: var(--mid); }
 .brand { font-size: 21px; font-weight: 800; line-height: 1; letter-spacing: -.01em; }
 .eco { color: var(--green); } .ghar { color: var(--head); }
 .tagline { font-size: 12.5px; font-style: italic; color: var(--muted); margin-top: 2px; }
-.demo-badge {
+.demo-link {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
+  font-size: 13px; font-weight: 700; color: var(--mid); background: var(--card); border: 1.5px solid var(--green);
+  padding: 5px 12px; border-radius: 999px; transition: transform .12s, background .15s;
+}
+.demo-link:hover { background: var(--tab-on); }
+.demo-link:active { transform: scale(.95); }
+.demo-link .icon { width: 13px; height: 13px; fill: currentColor; }
+.demo-badge { text-decoration: none;
   margin-left: auto; font-size: 12px; font-weight: 700;
   background: var(--notice); color: var(--notice-text); border: 1px solid var(--notice-line);
   padding: 4px 10px; border-radius: 999px;

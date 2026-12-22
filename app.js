@@ -4,7 +4,10 @@
 
 const KEY = 'ecoghar.v1';
 const DEMO = new URLSearchParams(location.search).has('demo');
+const DEMO_HREF = location.pathname + '?demo=1#home'; // sample data, never saved
+const EXIT_HREF = location.pathname + '#home';         // back to your own data
 const DEFAULT_PRICE = 8; // ₹ per unit, used only until the family enters a bill that shows units
+const DEFAULT_UNITS = 250; // units a month: the middle answer (median) in my survey, used when no bill is entered
 
 /* ============================================================ content */
 const CHALLENGES = [
@@ -247,7 +250,8 @@ function yearly() {
 function baselineSpend() {
   const s = state.setup || {};
   const M = sorted();
-  const elec = s.elecBill != null ? s.elecBill : (M.length ? spendOf(M[0]).elec : 0);
+  const real = s.elecBill != null && !s.billEstimated;
+  const elec = real ? s.elecBill : (M.length ? spendOf(M[0]).elec : (s.elecBill || 0));
   return elec + (s.waterBill || 0) + (s.gasSpend || 0);
 }
 function leakList() {
@@ -314,6 +318,7 @@ const ICONS = {
   moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
   lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   phone: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
+  play: '<path d="M7 4v16l13-8z"/>',
 };
 function icon(name) {
   return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
@@ -516,11 +521,16 @@ function buildSetup(b, old) {
   old = old || {};
   let p = old.elecPrice || DEFAULT_PRICE;
   let estimated = old.elecPrice ? !!old.priceEstimated : true;
-  if (b.units > 0 && b.amount > 0) { p = Math.round((b.amount / b.units) * 100) / 100; estimated = false; }
+  const units = b.units > 0 ? b.units : null;
+  let amount = b.amount > 0 ? b.amount : null;
+  if (units && amount) { p = Math.round((amount / units) * 100) / 100; estimated = false; }
+  const billEstimated = !amount;
+  if (!amount) amount = Math.round((units || DEFAULT_UNITS) * p); // no amount given: units (or a typical month) × price
   return {
     members: b.members,
-    elecBill: b.amount,
-    elecUnits: b.units,
+    elecBill: amount,
+    elecUnits: units,
+    billEstimated,
     elecPrice: p,
     priceEstimated: estimated,
     waterBill: b.waterBill || 0,
@@ -552,7 +562,7 @@ function renderOnboard() {
   }
   if (draft.step === 0) {
     const s = state.setup || {};
-    const b = draft.basics || { members: s.members, units: s.elecUnits, amount: s.elecBill, waterBill: s.waterBill, gasSpend: s.gasSpend };
+    const b = draft.basics || { members: s.members, units: s.elecUnits, amount: s.billEstimated ? null : s.elecBill, waterBill: s.waterBill, gasSpend: s.gasSpend };
     el.innerHTML = `
       <form class="card" data-form="basics">
         ${obHead(!state.setup)}
@@ -562,10 +572,10 @@ function renderOnboard() {
         <input id="members" name="members" type="number" min="1" max="30" step="1" required value="${val(b.members)}">
         <label>Your last electricity bill</label>
         <div class="grid2">
-          <div><input name="amount" type="number" min="1" step="1" required placeholder="Amount ₹" aria-label="Bill amount in rupees" value="${val(b.amount || '')}"></div>
+          <div><input name="amount" type="number" min="0" step="1" placeholder="Amount ₹ (optional)" aria-label="Bill amount in rupees" value="${val(b.amount || '')}"></div>
           <div><input name="units" type="number" min="0" step="1" placeholder="Units (optional)" aria-label="Units used" value="${val(b.units)}"></div>
         </div>
-        <div class="hint">Units are printed on the bill as "units consumed". Leave them empty if you don't know.</div>
+        <div class="hint">Both are optional. Units are printed on the bill as "units consumed". If you leave the amount empty, EcoGhar uses a typical bill of ${rupees(DEFAULT_UNITS * DEFAULT_PRICE)} until your first check-in.</div>
         <label for="waterBill">Monthly water bill (₹) <span class="muted">· optional</span></label>
         <input id="waterBill" name="waterBill" type="number" min="0" step="1" value="${val(b.waterBill || '')}">
         <label for="gasSpend">Spent on cooking gas in a month (₹) <span class="muted">· optional</span></label>
@@ -622,7 +632,9 @@ function planHTML(first) {
   const solar = h.solar === 'yes'
     ? 'You have solar! Run the washing machine, iron and water pump during sunny hours to use your own free electricity.'
     : 'Rooftop solar can cut electricity bills a lot. Ask your electricity company about government subsidies for rooftop solar.';
-  const billsNow = base > 0 && !s.basicsSkipped ? ` Your bills now: about ${rupees(base)} a month.` : '';
+  const billsNow = base <= 0 ? '' : s.billEstimated && !state.months.length
+    ? ` This uses a typical electricity bill of ${rupees(s.elecBill)} a month, because no bill amount was entered.`
+    : ` Your bills now: about ${rupees(base)} a month.`;
   return `
     <div class="card hero">
       <div class="eyebrow">${first ? 'Your EcoGhar plan' : 'Your savings plan'}</div>
@@ -635,7 +647,7 @@ function planHTML(first) {
       : `<p class="big-lead">Great habits already! 🌿</p>
         <p style="margin:4px 0 0">We couldn't find any big money leaks. EcoGhar will help you keep it that way.</p>`}
     </div>
-    ${s.basicsSkipped ? `<div class="card notice small">You skipped your home details, so these numbers use typical values (${s.members} people, ${price2(elecPrice())} a unit). Add your real details in <a href="#settings">Settings</a> or at your first check-in.</div>` : ''}
+    ${s.basicsSkipped ? `<div class="card notice small">You skipped your home details, so these numbers use typical values (${s.members} people, a ${rupees(s.elecBill || DEFAULT_UNITS * elecPrice())} electricity bill, ${price2(elecPrice())} a unit). Add your real details in <a href="#settings">Settings</a> or at your first check-in.</div>` : ''}
     ${todoCard()}
     ${pot.rs >= 1 ? chart({
       title: 'Money you could save in 6 months', icon: 'rupee', tone: 'amber',
@@ -987,7 +999,7 @@ function renderSettings() {
   $('#v-settings').innerHTML = `
     <h2>Settings</h2>
     ${DEMO ? `<div class="card notice wide"><h3>You are viewing sample data</h3><p class="muted" style="margin-top:0">Nothing here is saved. Leave the sample to use EcoGhar with your own home.</p>
-      <a class="btn" href="./">Leave sample data</a></div>` : ''}
+      <a class="btn" href="${EXIT_HREF}">Leave sample data</a></div>` : ''}
     ${syncCard()}
     ${installCard()}
     <div class="card"><h3>${ib('moon', 'blue')}Appearance</h3>
@@ -995,6 +1007,9 @@ function renderSettings() {
         ${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<label><input type="radio" name="theme" value="${v}" ${themePref() === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}
       </div>
       <p class="hint">Auto follows your phone's light or dark setting.</p></div>
+    ${DEMO ? '' : `<div class="card"><h3>${ib('play', 'amber')}Try the demo</h3>
+      <p class="muted" style="margin-top:0">See EcoGhar filled with six months of sample data. Your own data is not changed, and nothing in the demo is saved.</p>
+      <a class="btn ghost" href="${DEMO_HREF}">${icon('play')} Open the demo</a></div>`}
     ${s ? `<form class="card" data-form="setup"><h3>${ib('home')}Your home</h3>
       <label for="smembers">People living in your home</label>
       <input id="smembers" name="members" type="number" min="1" max="30" step="1" required value="${s.members}">
@@ -1208,7 +1223,7 @@ document.addEventListener('submit', (e) => {
   if (kind === 'basics') {
     draft.basics = {
       members: Math.max(1, parseInt(f.get('members'), 10) || 1),
-      amount: optNum(f.get('amount')) || 0,
+      amount: optNum(f.get('amount')),
       units: optNum(f.get('units')),
       waterBill: optNum(f.get('waterBill')),
       gasSpend: optNum(f.get('gasSpend')),
@@ -1344,7 +1359,7 @@ document.addEventListener('click', (e) => {
     }
     nextStep();
   } else if (a === 'ob-skip') {
-    if (draft.step === 0) draft.basics = { members: 4, amount: 0, units: null, waterBill: null, gasSpend: null, skipped: true };
+    if (draft.step === 0) draft.basics = { members: 4, amount: null, units: null, waterBill: null, gasSpend: null, skipped: true };
     nextStep();
   } else if (a === 'ob-start') {
     draft.intro = false;
@@ -1470,6 +1485,13 @@ state = DEMO ? sampleState() : load();
 if (DEMO && new URLSearchParams(location.search).get('demo') === 'start') {
   state.months = []; state.leaksFixed = {}; state.goal = null; state.challenge = null; // first-use view
 }
-if (DEMO) $('#demoBadge').hidden = false;
+if (DEMO) {
+  $('#demoBadge').href = EXIT_HREF;
+  $('#demoBadge').hidden = false;
+} else {
+  $('#demoLink').href = DEMO_HREF;
+  $('#demoLink').innerHTML = icon('play') + 'Try demo';
+  $('#demoLink').hidden = false;
+}
 route();
 Sync.init();

@@ -1,6 +1,6 @@
 /* EcoGhar offline support. The app always tries the internet first, so updates show straight away;
    when there is no internet it uses the copy saved here. */
-const CACHE = 'ecoghar-v2';
+const CACHE = 'ecoghar-v3';
 const FILES = ['./', './index.html', './style.css', './app.js', './sync-config.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
